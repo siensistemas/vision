@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+{% block title %}{{ accion }} venta · VisionMedical{% endblock %}
+{% block breadcrumb %}Ventas / {{ accion }}{% endblock %}
+{% block content %}
+<form method="post" id="venta-form">
+  {% csrf_token %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center page-header mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">{{ accion }} venta</h1>
+      <span class="text-muted small"><i class="bi bi-geo-alt me-1"></i>Sede: <strong>{{ sede.nombre|default:'—' }}</strong></span>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'ventas:lista' %}" class="btn btn-sm btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-sm btn-primary px-4"><i class="bi bi-save me-1"></i>Guardar venta</button>
+    </div>
+  </div>
+
+  <div class="row g-3 align-items-start">
+    <div class="col-xl-8">
+
+      <!-- Cliente -->
+      <div class="card card-vm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-person-badge me-2 text-primary"></i>Cliente</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="btn-buscar-cliente" title="Buscar cliente registrado">
+            <i class="bi bi-search me-1"></i>Buscar <kbd class="ms-1">F7</kbd>
+          </button>
+        </div>
+        <div class="card-body">
+          {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+          {{ form.paciente }}
+          {% if form.paciente.errors %}<div class="text-danger small mb-2">{{ form.paciente.errors }}</div>{% endif %}
+          <div id="cliente-seleccionado" class="alert alert-success py-2 small {% if not cliente %}d-none{% endif %}">
+            <i class="bi bi-check-circle me-1"></i>
+            <span id="cliente-seleccionado-texto">{% if cliente %}Cliente registrado: {{ cliente.nombre_completo }} · {{ cliente.cedula }}{% endif %}</span>
+            <button type="button" class="btn-close btn-close-sm float-end" id="btn-limpiar-cliente" aria-label="Quitar selección"></button>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+              <label class="form-label small fw-semibold" for="{{ form.cliente_cedula.id_for_label }}">Cédula</label>
+              {{ form.cliente_cedula }}
+              {% if form.cliente_cedula.errors %}<div class="text-danger small">{{ form.cliente_cedula.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <label class="form-label small fw-semibold" for="{{ form.cliente_nombre.id_for_label }}">Nombre</label>
+              {{ form.cliente_nombre }}
+              {% if form.cliente_nombre.errors %}<div class="text-danger small">{{ form.cliente_nombre.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <label class="form-label small fw-semibold" for="{{ form.cliente_apellido.id_for_label }}">Apellido</label>
+              {{ form.cliente_apellido }}
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <label class="form-label small fw-semibold" for="{{ form.cliente_celular.id_for_label }}">Celular</label>
+              {{ form.cliente_celular }}
+            </div>
+          </div>
+          <div class="form-text mt-2"><i class="bi bi-info-circle me-1"></i>Escribe los datos para agregar el cliente aquí mismo. Si ya está registrado, presiona <kbd>F7</kbd> para buscarlo.</div>
+        </div>
+      </div>
+
+      <!-- Abono (consulta) -->
+      <div class="card card-vm mb-3">
+        <div class="card-header"><i class="bi bi-stethoscope me-2 text-success"></i>Abono (consulta)</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="{{ form.consulta_monto.id_for_label }}">Valor del abono (consulta)</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                {{ form.consulta_monto }}
+              </div>
+              {% if form.consulta_monto.errors %}<div class="text-danger small">{{ form.consulta_monto.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="{{ form.consulta_medio.id_for_label }}">Medio de pago de la consulta</label>
+              {{ form.consulta_medio }}
+              {% if form.consulta_medio.errors %}<div class="text-danger small">{{ form.consulta_medio.errors }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Valor de la venta -->
+      <div class="card card-vm mb-3">
+        <div class="card-header"><i class="bi bi-cash-coin me-2 text-primary"></i>Valor de la venta</div>
+        <div class="card-body">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="{{ form.total_venta.id_for_label }}">Valor Venta</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                {{ form.total_venta }}
+              </div>
+              {% if form.total_venta.errors %}<div class="text-danger small">{{ form.total_venta.errors }}</div>{% endif %}
+              <div class="form-text mt-2">Este valor se suma al abono (consulta) para obtener el total a cobrar.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formas de pago -->
+      <div class="card card-vm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-credit-card me-2 text-warning"></i>Formas de pago de la venta</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="btn-agregar-pago">
+            <i class="bi bi-plus-lg me-1"></i>Agregar forma de pago
+          </button>
+        </div>
+        <div class="card-body">
+          {{ formset.management_form }}
+          {% if formset.non_form_errors %}<div class="alert alert-danger small">{{ formset.non_form_errors }}</div>{% endif %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="width:55%">Forma de pago</th>
+                  <th style="width:35%">Valor</th>
+                  <th class="text-center" style="width:10%">Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="pagos-body">
+                {% for f in formset %}
+                <tr class="pago-fila">
+                  <td>
+                    {{ f.medio }}
+                    {% if f.medio.errors %}<div class="text-danger small">{{ f.medio.errors }}</div>{% endif %}
+                  </td>
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <span class="input-group-text">$</span>
+                      {{ f.monto }}
+                    </div>
+                    {% if f.monto.errors %}<div class="text-danger small">{{ f.monto.errors }}</div>{% endif %}
+                  </td>
+                  <td class="text-center">
+                    <div class="form-check d-inline-block">
+                      {{ f.DELETE }}
+                      <label class="form-check-label small text-muted" for="{{ f.DELETE.id_for_label }}">Quitar</label>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <template id="pago-empty-template">
+            <tr class="pago-fila">
+              <td>{{ formset.empty_form.medio }}</td>
+              <td>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">$</span>
+                  {{ formset.empty_form.monto }}
+                </div>
+              </td>
+              <td class="text-center">
+                <div class="form-check d-inline-block">
+                  {{ formset.empty_form.DELETE }}
+                  <label class="form-check-label small text-muted" for="{{ formset.empty_form.DELETE.id_for_label }}">Quitar</label>
+                </div>
+              </td>
+            </tr>
+          </template>
+          <div class="form-text mt-2">Puedes combinar varias formas de pago. El total de los valores debe concordar con el abono (consulta) más el Valor Venta. Si falta valor se muestra <strong>Pendiente</strong>; si sobra, <strong>Sobrante</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <!-- Resumen -->
+      <div class="card card-vm card-resumen mb-3">
+        <div class="card-header"><i class="bi bi-calculator me-2 text-primary"></i>Resumen en vivo</div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Abono (consulta)</span><span class="money" id="resumen-consulta">$ 0</span></div>
+          <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Valor venta</span><span class="money" id="resumen-venta">$ 0</span></div>
+          <hr class="my-2">
+          <div class="d-flex justify-content-between mb-2 fw-semibold"><span>Abono + Venta</span><span class="money" id="resumen-facturado">$ 0</span></div>
+          <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Formas de pago</span><span class="money text-success" id="resumen-pagado">$ 0</span></div>
+          <div class="d-flex justify-content-between mb-2 small d-none" id="fila-sobrante"><span class="text-muted">Sobrante</span><span class="money text-danger" id="resumen-sobrante">$ 0</span></div>
+          <hr class="my-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Pendiente</span>
+            <span class="money fw-bold fs-5" id="resumen-pendiente">$ 0</span>
+          </div>
+          <div id="badge-pendiente" class="alert alert-success py-2 px-3 small mt-3 mb-0 text-center">
+            <i class="bi bi-check-circle me-1"></i>Total pagado
+          </div>
+          <div class="progress mt-3" style="height:6px">
+            <div class="progress-bar bg-success" id="barra-pago" role="progressbar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detalle -->
+      <div class="card card-vm">
+        <div class="card-header"><i class="bi bi-sliders me-2 text-secondary"></i>Detalle de la venta</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="{{ form.fecha.id_for_label }}">Fecha</label>
+            {{ form.fecha }}
+            {% if form.fecha.errors %}<div class="text-danger small">{{ form.fecha.errors }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="{{ form.asesor.id_for_label }}">Asesor</label>
+            {{ form.asesor }}
+            {% if form.asesor.errors %}<div class="text-danger small">{{ form.asesor.errors }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="{{ form.estado.id_for_label }}">Estado</label>
+            {{ form.estado }}
+            <div class="form-text">Se recalcula al guardar según el valor pagado.</div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold" for="{{ form.observaciones.id_for_label }}">Observaciones</label>
+            {{ form.observaciones }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2 mt-4">
+    <a href="{% url 'ventas:lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-1"></i>Guardar venta</button>
+  </div>
+</form>
+
+<!-- Modal de búsqueda / creación rápida de clientes -->
+<div class="modal fade" id="modal-cliente" tabindex="-1" aria-labelledby="modal-cliente-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content card-vm">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-cliente-titulo"><i class="bi bi-search me-2"></i>Buscar cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group mb-3">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" id="buscar-cliente" placeholder="Cédula, nombre o celular" autocomplete="off">
+        </div>
+        <div id="resultados-clientes" class="list-group mb-4" style="max-height:240px; overflow:auto">
+          <div class="text-muted small p-3">Escribe al menos 2 caracteres para buscar.</div>
+        </div>
+        <hr>
+        <h6 class="small text-uppercase text-muted">Crear cliente nuevo</h6>
+        <div id="mensaje-modal" class="alert alert-danger small py-2 d-none"></div>
+        <form id="form-cliente-rapido" class="row g-2">
+          <div class="col-md-3"><input class="form-control form-control-sm" id="modal-cedula" placeholder="Cédula" required></div>
+          <div class="col-md-3"><input class="form-control form-control-sm" id="modal-nombre" placeholder="Nombre" required></div>
+          <div class="col-md-2"><input class="form-control form-control-sm" id="modal-apellido" placeholder="Apellido"></div>
+          <div class="col-md-2"><input class="form-control form-control-sm" id="modal-celular" placeholder="Celular"></div>
+          <div class="col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Crear y usar</button></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.VENTAS_CSRF = '{{ csrf_token }}';</script>
+{% endblock %}

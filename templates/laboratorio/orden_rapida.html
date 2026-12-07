@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Orden rápida · VisionMedical{% endblock %}
+{% block breadcrumb %}Laboratorio / Orden rápida{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+  <div class="card">
+    <div class="card-header"><i class="bi bi-file-earmark-plus me-1"></i>Orden de laboratorio de gafas por cédula</div>
+    <div class="card-body">
+      <p class="text-muted small">Digita la cédula del paciente. Si ya existe, se cargo automáticamente; si no, completa sus datos para crearlo.</p>
+      <div id="aviso-paciente" class="alert alert-light py-2 small d-none"></div>
+      <form method="post">
+        {% csrf_token %}
+        <h6 class="text-uppercase text-muted small mt-3">Paciente</h6>
+        <div class="row">
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.cedula.id_for_label }}">{{ form.cedula.label }}</label>{{ form.cedula }}{% if form.cedula.errors %}<div class="text-danger small">{{ form.cedula.errors }}</div>{% endif %}</div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>{{ form.nombre }}{% if form.nombre.errors %}<div class="text-danger small">{{ form.nombre.errors }}</div>{% endif %}</div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.apellido.id_for_label }}">{{ form.apellido.label }}</label>{{ form.apellido }}</div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.celular.id_for_label }}">{{ form.celular.label }}</label>{{ form.celular }}</div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.sede.id_for_label }}">{{ form.sede.label }}</label>{{ form.sede }}{% if form.sede.errors %}<div class="text-danger small">{{ form.sede.errors }}</div>{% endif %}</div>
+        </div>
+        <h6 class="text-uppercase text-muted small mt-3">Orden</h6>
+        <div class="row">
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.tipo_producto.id_for_label }}">{{ form.tipo_producto.label }}</label>{{ form.tipo_producto }}</div>
+          <div class="col-md-4 mb-3"><label class="form-label" for="{{ form.numero_orden_laboratorio.id_for_label }}">{{ form.numero_orden_laboratorio.label }}</label>{{ form.numero_orden_laboratorio }}</div>
+          <div class="col-12 mb-3"><label class="form-label" for="{{ form.detalle.id_for_label }}">{{ form.detalle.label }}</label>{{ form.detalle }}{% if form.detalle.errors %}<div class="text-danger small">{{ form.detalle.errors }}</div>{% endif %}</div>
+          <div class="col-12 mb-3"><label class="form-label" for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>{{ form.observaciones }}</div>
+        </div>
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Crear orden</button>
+        <a href="{% url 'laboratorio:lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div></div>
+{% endblock %}

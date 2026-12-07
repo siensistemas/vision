@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ venta.numero }} · VisionMedical{% endblock %}
+{% block breadcrumb %}Ventas / {{ venta.numero }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+  <div><h1 class="h3 mb-1">Orden {{ venta.numero }}</h1><span class="text-muted">{{ venta.fecha|date:'d/m/Y H:i' }} · {{ venta.sede.nombre }}</span></div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'ventas:editar' venta.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+    <a href="{% url 'ventas:eliminar' venta.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header">Abono (consulta)</div><div class="card-body">
+      <div class="row">
+        <div class="col-sm-6"><small class="text-muted">Valor del abono</small><div class="h4 money">$ {{ venta.consulta_monto|intcomma }}</div></div>
+        <div class="col-sm-6"><small class="text-muted">Medio de pago</small><div>{{ venta.consulta_medio_display }}</div></div>
+      </div>
+    </div></div>
+    <div class="card"><div class="card-header">Valor de la venta</div><div class="card-body">
+      <div class="row">
+        <div class="col-sm-6"><small class="text-muted">Valor Venta</small><div class="h4 money">$ {{ venta.total_venta|intcomma }}</div></div>
+        <div class="col-sm-6"><small class="text-muted">Formas de pago</small><div>{{ venta.pago_display }}</div></div>
+        <div class="col-sm-6 mt-3"><small class="text-muted">Abono + Venta</small><div class="fw-semibold money">$ {{ venta.total_general|intcomma }}</div></div>
+        <div class="col-sm-6 mt-3"><small class="text-muted">Formas de pago registradas</small><div class="text-success fw-semibold money">$ {{ venta.total_pagado|intcomma }}</div></div>
+        <div class="col-sm-6 mt-3"><small class="text-muted">Saldo pendiente</small><div class="{% if venta.esta_pendiente %}text-danger fw-bold{% else %}text-success{% endif %} money">$ {{ venta.saldo_pendiente|intcomma }}</div></div>
+        <div class="col-sm-6 mt-3"><small class="text-muted">Sobrante</small><div class="{% if venta.sobrante > 0 %}text-danger fw-bold{% else %}text-muted{% endif %} money">$ {{ venta.sobrante|intcomma }}</div></div>
+      </div>
+      <div class="alert {% if venta.esta_pendiente %}alert-warning{% elif venta.sobrante > 0 %}alert-danger{% else %}alert-success{% endif %} py-2 small mt-3 mb-0">
+        <i class="bi bi-{% if venta.esta_pendiente %}exclamation-circle{% elif venta.sobrante > 0 %}exclamation-triangle{% else %}check-circle{% endif %} me-1"></i>
+        {% if venta.esta_pendiente %}Faltan $ {{ venta.saldo_pendiente|intcomma }} para igualar el abono + la venta con las formas de pago.{% elif venta.sobrante > 0 %}Las formas de pago superan el abono + la venta en $ {{ venta.sobrante|intcomma }}.{% else %}Abono + Venta y formas de pago concuerdan.{% endif %}
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header">Resumen</div><div class="card-body">
+      <p class="d-flex justify-content-between mb-1"><span>Paciente</span><strong>{{ venta.paciente.nombre_completo|default:'—' }}</strong></p>
+      <p class="d-flex justify-content-between mb-1"><span>Cédula</span><strong>{{ venta.paciente.cedula|default:'—' }}</strong></p>
+      <p class="d-flex justify-content-between mb-1"><span>Asesor</span><strong>{{ venta.asesor.username|default:'—' }}</strong></p>
+      <p class="d-flex justify-content-between mb-1"><span>Estado</span><span class="badge bg-primary">{{ venta.get_estado_display }}</span></p>
+      <hr>
+      <p class="d-flex justify-content-between mb-0 h5"><span>Total general</span><span class="money">$ {{ venta.total_general|intcomma }}</span></p>
+    </div></div>
+    <div class="card"><div class="card-header">Formas de pago registradas</div><div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Forma de pago</th><th class="text-end">Valor</th></tr></thead><tbody>
+      {% for p in venta.pagos.all %}<tr><td>{{ p.get_medio_display }}</td><td class="text-end money">$ {{ p.monto|intcomma }}</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Sin pagos detallados</td></tr>{% endfor %}
+      <tr class="fw-bold table-light"><td>Total pagado</td><td class="text-end money">$ {{ venta.total_pagado|intcomma }}</td></tr>
+    </tbody></table></div></div>
+  </div>
+</div>
+{% if venta.observaciones %}<div class="card mt-3"><div class="card-header">Observaciones</div><div class="card-body small">{{ venta.observaciones }}</div></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Laboratorio · VisionMedical{% endblock %}
+{% block breadcrumb %}Laboratorio / Pipeline{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Órdenes de laboratorio</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'laboratorio:orden_rapida' %}" class="btn btn-sm btn-outline-primary">Orden rápida por cédula</a>
+    <a href="{% url 'laboratorio:crear' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva orden</a>
+  </div>
+</div>
+<div class="filter-bar mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-5"><label class="form-label small mb-1">Buscar</label><input type="text" name="q" value="{{ filtros.q }}" class="form-control form-control-sm" placeholder="Nº orden, cédula o paciente"></div>
+    <div class="col-md-4"><label class="form-label small mb-1">Estado del pipeline</label><select name="estado" class="form-select form-select-sm"><option value="">Todos</option>{% for estado in pipeline %}<option value="{{ estado }}" {% if filtros.estado == estado %}selected{% endif %}>{{ estado.label }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Filtrar</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Orden</th><th>Fecha</th><th>Sede</th><th>Paciente</th><th>Producto</th><th>Nº laboratorio</th><th>Estado</th><th>Destino</th><th></th></tr></thead>
+      <tbody>
+      {% for o in ordenes %}
+        <tr>
+          <td><a href="{% url 'laboratorio:detalle' o.pk %}">{{ o.numero }}</a></td>
+          <td>{{ o.fecha_creacion|date:'d/m/Y' }}</td>
+          <td>{{ o.sede.nombre }}</td>
+          <td>{{ o.paciente.nombre_completo }}</td>
+          <td>{{ o.get_tipo_producto_display }}</td>
+          <td>{{ o.numero_orden_laboratorio|default:'—' }}</td>
+          <td><span class="badge bg-{% if o.estado == 'ENTREGADA' %}success{% elif o.estado == 'GARANTIA_LABORATORIO' %}danger{% else %}primary{% endif %}">{{ o.get_estado_display }}</span></td>
+          <td>{{ o.sede_destino.nombre|default:'—' }}</td>
+          <td class="text-end"><a href="{% url 'devoluciones:crear' %}?orden={{ o.pk }}&paciente={{ o.paciente.pk }}" class="btn btn-sm btn-outline-warning py-0 px-2" title="Registrar garantía"><i class="bi bi-arrow-return-left"></i></a></td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No hay órdenes registradas.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with page_obj=ordenes %}
+{% endblock %}

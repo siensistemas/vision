@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Devoluciones · VisionMedical{% endblock %}
+{% block breadcrumb %}Devoluciones y garantías{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Devoluciones por garantía</h1>
+  <a href="{% url 'devoluciones:crear' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva devolución</a>
+</div>
+<div class="filter-bar mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6"><label class="form-label small mb-1">Buscar</label><input type="text" name="q" value="{{ filtros.q }}" class="form-control form-control-sm" placeholder="Nº devolución, descripción o cédula"></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Estado</label><select name="estado" class="form-select form-select-sm"><option value="">Todos</option><option value="PENDIENTE" {% if filtros.estado == 'PENDIENTE' %}selected{% endif %}>Pendiente</option><option value="EN_LABORATORIO" {% if filtros.estado == 'EN_LABORATORIO' %}selected{% endif %}>En laboratorio</option><option value="RESUELTA" {% if filtros.estado == 'RESUELTA' %}selected{% endif %}>Resuelta</option><option value="RECHAZADA" {% if filtros.estado == 'RECHAZADA' %}selected{% endif %}>Rechazada</option></select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Filtrar</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Nº</th><th>Fecha</th><th>Sede</th><th>Paciente</th><th>Orden</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for d in devoluciones %}
+        <tr>
+          <td><a href="{% url 'devoluciones:detalle' d.pk %}">{{ d.numero }}</a></td>
+          <td>{{ d.fecha_reporte|date:'d/m/Y' }}</td>
+          <td>{{ d.sede.nombre }}</td>
+          <td>{{ d.paciente.nombre_completo|default:'—' }}</td>
+          <td>{{ d.orden.numero|default:'—' }}</td>
+          <td>{{ d.get_motivo_display }}</td>
+          <td><span class="badge bg-{% if d.estado == 'RESUELTA' %}success{% elif d.estado == 'EN_LABORATORIO' %}warning{% elif d.estado == 'RECHAZADA' %}danger{% else %}secondary{% endif %}">{{ d.get_estado_display }}</span></td>
+          <td class="text-end"><a href="{% url 'devoluciones:editar' d.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No hay devoluciones registradas.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with page_obj=devoluciones %}
+{% endblock %}

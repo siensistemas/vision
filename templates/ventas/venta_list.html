@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Ventas · VisionMedical{% endblock %}
+{% block breadcrumb %}Ventas y pagos{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Ventas y pagos</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'ventas:exportar' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Exportar CSV</a>
+    <a href="{% url 'ventas:crear' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva venta</a>
+  </div>
+</div>
+<div class="filter-bar mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label small mb-1">Buscar</label><input type="text" name="q" value="{{ filtros.q }}" class="form-control form-control-sm" placeholder="Nº orden, cédula, paciente"></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Medio de pago</label><select name="medio" class="form-select form-select-sm"><option value="">Todos</option>{% for value, label in medios %}<option value="{{ value }}" {% if filtros.medio == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Estado</label><select name="estado" class="form-select form-select-sm"><option value="">Todos</option><option value="PAGADA" {% if filtros.estado == 'PAGADA' %}selected{% endif %}>Pagada</option><option value="ABONADA" {% if filtros.estado == 'ABONADA' %}selected{% endif %}>Abonada</option><option value="PENDIENTE" {% if filtros.estado == 'PENDIENTE' %}selected{% endif %}>Pendiente</option></select></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Desde</label><input type="date" name="desde" value="{{ filtros.desde }}" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Hasta</label><input type="date" name="hasta" value="{{ filtros.hasta }}" class="form-control form-control-sm"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Filtrar</button></div>
+  </form>
+</div>
+
+<!-- Totales por método de pago (respetan los filtros activos) -->
+<div class="card card-vm mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Totales por método de pago</span>
+    <span class="badge badge-soft"><i class="bi bi-funnel me-1"></i>{{ medio_activo_label }}</span>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for m in medios_totales %}
+      <div class="col-6 col-md-4 col-xl-3">
+        <a href="{{ m.url_filtro }}" class="metodo-card d-block h-100 text-decoration-none border-start border-4 border-{{ m.color }}{% if m.activo %} metodo-card-activo{% endif %}">
+          <div class="d-flex align-items-start justify-content-between gap-2">
+            <div class="min-w-0">
+              <div class="metodo-label text-truncate">{{ m.label }}</div>
+              <div class="metodo-valor money">$ {{ m.total|intcomma }}</div>
+              <div class="small text-muted mt-1">{{ m.cantidad }} pago{{ m.cantidad|pluralize }}</div>
+            </div>
+            <span class="metodo-icono text-{{ m.color }}"><i class="bi {{ m.icono }}"></i></span>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="form-text mt-3 mb-0">
+      <i class="bi bi-info-circle me-1"></i>Los valores se recalculan con los filtros aplicados. Haz clic en una tarjeta para filtrar por ese método.
+    </div>
+  </div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card p-2 text-center"><small class="text-muted">Valor ventas</small><div class="fw-bold money">$ {{ totales.venta|intcomma }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-2 text-center"><small class="text-muted">Abonos (consultas)</small><div class="fw-bold money">$ {{ totales.consulta|intcomma }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-2 text-center"><small class="text-muted">Formas de pago</small><div class="fw-bold money text-success">$ {{ totales.abono|intcomma }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-2 text-center"><small class="text-muted">Abono + Venta</small><div class="fw-bold money text-primary">$ {{ totales.general|intcomma }}</div></div></div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Orden</th><th>Fecha</th><th>Sede</th><th>Paciente</th><th>Asesor</th><th class="text-end">Abono</th><th class="text-end">Valor venta</th><th>Formas de pago</th><th class="text-end">Pendiente</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for v in ventas %}
+        <tr>
+          <td><a href="{% url 'ventas:detalle' v.pk %}">{{ v.numero }}</a></td>
+          <td>{{ v.fecha|date:'d/m/Y H:i' }}</td>
+          <td>{{ v.sede.nombre }}</td>
+          <td>{{ v.paciente.nombre_completo|default:'—' }}</td>
+          <td>{{ v.asesor.username|default:'—' }}</td>
+          <td class="text-end money">$ {{ v.consulta_monto|intcomma }}</td>
+          <td class="text-end money">$ {{ v.total_venta|intcomma }}</td>
+          <td>{{ v.pago_display }}</td>
+          <td class="text-end money {% if v.esta_pendiente %}text-danger fw-semibold{% endif %}">$ {{ v.saldo_pendiente|intcomma }}</td>
+          <td>
+            <span class="badge bg-{% if v.esta_pendiente %}warning text-dark{% else %}success{% endif %}">{{ v.get_estado_display }}</span>
+            {% if v.esta_pendiente %}<span class="badge badge-soft ms-1">Pendiente</span>{% endif %}
+          </td>
+          <td class="text-end"><a href="{% url 'ventas:editar' v.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+      {% empty %}<tr><td colspan="11" class="text-center text-muted py-4">No hay ventas con esos filtros.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with page_obj=ventas %}
+{% endblock %}

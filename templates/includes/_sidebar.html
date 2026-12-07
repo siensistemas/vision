@@ -1,0 +1,46 @@
+<div class="app-sidebar">
+  <a class="brand" href="{% url 'core:dashboard' %}">
+    <i class="bi bi-eye-fill me-2"></i><span>Vision<b>Medical</b></span>
+  </a>
+  <div class="sidebar-label">MENÚ PRINCIPAL</div>
+  <nav class="nav flex-column gap-1">
+    <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}">
+      <i class="bi bi-speedometer2 me-2"></i>Dashboard
+    </a>
+    <a class="nav-link {% if request.resolver_match.namespace == 'pacientes' %}active{% endif %}" href="{% url 'pacientes:lista' %}">
+      <i class="bi bi-people me-2"></i>Pacientes
+    </a>
+    {% if request.user.is_superuser or request.user.profile.role != 'LABORATORIO' %}
+    <a class="nav-link {% if request.resolver_match.namespace == 'ventas' %}active{% endif %}" href="{% url 'ventas:lista' %}">
+      <i class="bi bi-cash-coin me-2"></i>Ventas y pagos
+    </a>
+    {% endif %}
+    <a class="nav-link {% if request.resolver_match.namespace == 'laboratorio' %}active{% endif %}" href="{% url 'laboratorio:lista' %}">
+      <i class="bi bi-binoculars me-2"></i>Laboratorio
+    </a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'orden_rapida' %}active{% endif %}" href="{% url 'laboratorio:orden_rapida' %}">
+      <i class="bi bi-file-earmark-plus me-2"></i>Orden rápida (cédula)
+    </a>
+    <a class="nav-link {% if request.resolver_match.namespace == 'devoluciones' %}active{% endif %}" href="{% url 'devoluciones:lista' %}">
+      <i class="bi bi-arrow-return-left me-2"></i>Devoluciones
+    </a>
+    {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'GERENTE' %}
+      <div class="sidebar-label mt-3">ANÁLISIS</div>
+      <a class="nav-link {% if request.resolver_match.namespace == 'reportes' %}active{% endif %}" href="{% url 'reportes:index' %}">
+        <i class="bi bi-bar-chart-line me-2"></i>Reportes
+      </a>
+      <a class="nav-link" href="{% url 'admin:index' %}">
+        <i class="bi bi-gear me-2"></i>Admin Django
+      </a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-footer">
+    <a class="nav-link" href="{% url 'core:perfil' %}">
+      <i class="bi bi-person-circle me-2"></i>Mi perfil
+    </a>
+    <form action="{% url 'core:logout' %}" method="post">
+      {% csrf_token %}
+      <button class="nav-link btn btn-link text-start w-100"><i class="bi bi-box-arrow-left me-2"></i>Cerrar sesión</button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Iniciar sesión · VisionMedical{% endblock %}
+{% block guest_content %}
+<div class="login-wrap">
+  <div class="login-card shadow-lg">
+    <div class="login-side">
+      <div class="login-brand"><i class="bi bi-eye-fill me-2"></i>Vision<b>Medical</b></div>
+      <h2 class="mt-5">Bienvenido de nuevo</h2>
+      <p class="opacity-75">CRM clínico · ventas, laboratorio y garantías en un solo lugar.</p>
+      <div class="login-features mt-4">
+        <div><i class="bi bi-shield-lock"></i><span>Acceso por sede autorizada</span></div>
+        <div><i class="bi bi-binoculars"></i><span>Pipeline de laboratorio</span></div>
+        <div><i class="bi bi-bar-chart-line"></i><span>Reportes en tiempo real</span></div>
+      </div>
+      <p class="login-foot opacity-75">© 2026 VisionMedical · Uso interno</p>
+    </div>
+    <div class="login-form p-4 p-md-5">
+      <h3 class="mb-1 fw-bold">Ingresar al sistema</h3>
+      <p class="text-muted mb-4 small">Digita tus credenciales y selecciona tu sede.</p>
+      {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="{{ form.username.id_for_label }}">Usuario</label>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+            {{ form.username }}
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="{{ form.password.id_for_label }}">Contraseña</label>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+            {{ form.password }}
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold" for="{{ form.sede.id_for_label }}">Sede</label>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-light border-end-0"><i class="bi bi-geo-alt text-muted"></i></span>
+            {{ form.sede }}
+          </div>
+          {% if form.sede.errors %}<div class="text-danger small mt-1">{{ form.sede.errors }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-3 fw-semibold shadow-sm">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar al panel
+        </button>
+      </form>
+      <p class="text-center text-muted small mt-4 mb-0">¿Problemas con el acceso? Contacta al administrador.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

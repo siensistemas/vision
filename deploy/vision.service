@@ -1,0 +1,20 @@
+[Unit]
+Description=vision (VisionMedical) - gunicorn
+After=network.target
+
+[Service]
+User=django_siensistemas
+Group=www-data
+WorkingDirectory=/home/django_siensistemas/vision
+ExecStart=/home/django_siensistemas/vision/venv/bin/gunicorn \
+    --workers 3 \
+    --timeout 120 \
+    --access-logfile - \
+    --error-logfile - \
+    --bind unix:/home/django_siensistemas/vision/vision.sock \
+    config.wsgi:application
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

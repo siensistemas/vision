@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Pacientes · VisionMedical{% endblock %}
+{% block breadcrumb %}Pacientes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Pacientes</h1>
+  <a href="{% url 'pacientes:crear' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Nuevo paciente</a>
+</div>
+<div class="filter-bar mb-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-6"><input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Buscar por cédula, nombre o celular"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Buscar</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Cédula</th><th>Nombre</th><th>Celular</th><th>Sede</th><th>Registro</th><th></th></tr></thead>
+      <tbody>
+      {% for p in pacientes %}
+        <tr>
+          <td>{{ p.cedula }}</td>
+          <td><a href="{% url 'pacientes:detalle' p.pk %}">{{ p.nombre_completo }}</a></td>
+          <td>{{ p.celular|default:'—' }}</td>
+          <td>{{ p.sede.nombre|default:'—' }}</td>
+          <td>{{ p.creado_en|date:'d/m/Y' }}</td>
+          <td class="text-end"><a href="{% url 'pacientes:editar' p.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No hay pacientes registrados.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with page_obj=pacientes %}
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Dashboard · VisionMedical{% endblock %}
+{% block breadcrumb %}Dashboard · {{ sede_actual.nombre|default:'Todas las sedes' }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Panel de control</h1>
+    <span class="text-muted">Resumen de operaciones · {{ sede_actual.nombre|default:'Todas las sedes' }}</span>
+  </div>
+  <div class="btn-group">
+    <a href="?periodo=hoy" class="btn btn-sm {% if periodo == 'hoy' %}btn-primary{% else %}btn-outline-primary{% endif %}">Hoy</a>
+    <a href="?periodo=semana" class="btn btn-sm {% if periodo == 'semana' %}btn-primary{% else %}btn-outline-primary{% endif %}">7 días</a>
+    <a href="?periodo=mes" class="btn btn-sm {% if periodo == 'mes' %}btn-primary{% else %}btn-outline-primary{% endif %}">Este mes</a>
+    <a href="?periodo=trimestre" class="btn btn-sm {% if periodo == 'trimestre' %}btn-primary{% else %}btn-outline-primary{% endif %}">90 días</a>
+    <a href="?periodo=todo" class="btn btn-sm {% if periodo == 'todo' %}btn-primary{% else %}btn-outline-primary{% endif %}">Todo</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card p-3 h-100">
+      <div class="kpi-label">Total ventas</div>
+      <div class="kpi-value money">$ {{ totales.venta|intcomma }}</div>
+      <small class="text-muted">{{ totales.cantidad }} transacciones</small>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card p-3 h-100" style="border-left-color:#20c997">
+      <div class="kpi-label">Consultas</div>
+      <div class="kpi-value money">$ {{ totales.consulta|intcomma }}</div>
+      <small class="text-muted">Valor pagado por consulta</small>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card p-3 h-100" style="border-left-color:#f59e0b">
+      <div class="kpi-label">Total pagado</div>
+      <div class="kpi-value money">$ {{ totales.abono|intcomma }}</div>
+      <small class="text-muted">Suma de las formas de pago</small>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card p-3 h-100" style="border-left-color:#8b5cf6">
+      <div class="kpi-label">Total general</div>
+      <div class="kpi-value money">$ {{ totales.general|intcomma }}</div>
+      <small class="text-muted">Ventas + consultas</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3"><div class="card p-3"><div class="d-flex justify-content-between"><span class="text-muted small">Órdenes activas</span><i class="bi bi-binoculars text-primary"></i></div><h3>{{ kpi_ordenes_activas }}</h3><a href="{% url 'laboratorio:lista' %}" class="small">Ver pipeline →</a></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card p-3"><div class="d-flex justify-content-between"><span class="text-muted small">Garantías abiertas</span><i class="bi bi-arrow-return-left text-warning"></i></div><h3>{{ kpi_devoluciones }}</h3><a href="{% url 'devoluciones:lista' %}" class="small">Ver devoluciones →</a></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card p-3"><div class="d-flex justify-content-between"><span class="text-muted small">Pacientes del periodo</span><i class="bi bi-people text-success"></i></div><h3>{{ kpi_pacientes }}</h3><a href="{% url 'pacientes:lista' %}" class="small">Ver pacientes →</a></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card p-3"><div class="d-flex justify-content-between"><span class="text-muted small">Accesos rápidos</span><i class="bi bi-lightning text-info"></i></div><a href="{% url 'laboratorio:orden_rapida' %}" class="btn btn-sm btn-outline-primary mt-2 w-100">Orden por cédula</a></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span>Ventas por día</span><span class="text-muted small">Sin incluir consultas</span></div>
+      <div class="card-body"><canvas id="chartDias" height="90"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Medios de pago</div>
+      <div class="card-body"><canvas id="chartMedios" height="180"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header">Pipeline de laboratorio</div>
+      <div class="card-body">
+        {% for paso in pipeline %}
+          <div class="pipeline-step {% if forloop.counter == 1 %}current{% endif %}">
+            <i class="bi bi-circle-fill small"></i><span class="flex-grow-1">{{ paso.label }}</span>
+            <span class="badge bg-primary rounded-pill">{{ paso.cantidad }}</span>
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No hay órdenes en el periodo.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Top asesores</div>
+      <div class="card-body p-0">
+        <table class="table mb-0 small">
+          <tbody>
+          {% for a in top_asesores %}
+            <tr><td>{{ a.asesor__username }}</td><td class="text-end">{{ a.cantidad }}</td><td class="text-end money">$ {{ a.total|intcomma }}</td></tr>
+          {% empty %}<tr><td class="text-muted p-3">Sin datos</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3">
+    <div class="card h-100">
+      <div class="card-header">Últimas ventas</div>
+      <div class="list-group list-group-flush">
+        {% for v in ultimas_ventas %}
+          <a href="{% url 'ventas:detalle' v.pk %}" class="list-group-item list-group-item-action small d-flex justify-content-between">
+            <span>{{ v.numero }}<br><span class="text-muted">{{ v.sede.nombre }}</span></span>
+            <strong class="money">$ {{ v.total_general|intcomma }}</strong>
+          </a>
+        {% empty %}<span class="p-3 text-muted small">Sin ventas</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ por_dia|json_script:"datos-dias" }}
+{{ por_medio|json_script:"datos-medios" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const dias = JSON.parse(document.getElementById('datos-dias').textContent);
+const medios = JSON.parse(document.getElementById('datos-medios').textContent);
+new Chart(document.getElementById('chartDias'), {
+  type: 'bar',
+  data: { labels: dias.map(d => d.dia), datasets: [
+    { label: 'Ventas', data: dias.map(d => d.total), backgroundColor: '#0d6efd', borderRadius: 4 },
+    { label: 'Consultas', data: dias.map(d => d.consulta), backgroundColor: '#20c997', borderRadius: 4 }
+  ]},
+  options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById('chartMedios'), {
+  type: 'doughnut',
+  data: { labels: medios.map(m => m.label), datasets: [{ data: medios.map(m => m.total), backgroundColor: ['#0d6efd','#20c997','#f59e0b','#8b5cf6','#ef4444','#0dcaf0','#6b7280','#ec4899'] }] },
+  options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+});
+</script>
+{% endblock %}

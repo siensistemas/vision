@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}{{ orden.numero }} · VisionMedical{% endblock %}
+{% block breadcrumb %}Laboratorio / {{ orden.numero }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">Orden {{ orden.numero }}</h1>
+    <span class="text-muted">{{ orden.paciente.nombre_completo }} · {{ orden.sede.nombre }} · {{ orden.fecha_creacion|date:'d/m/Y H:i' }}</span>
+    {% if orden.estado == 'GARANTIA_LABORATORIO' %}<span class="badge bg-danger ms-2">En garantía · laboratorio</span>{% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'laboratorio:editar' orden.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+    <a href="{% url 'devoluciones:crear' %}?orden={{ orden.pk }}&paciente={{ orden.paciente.pk }}" class="btn btn-sm btn-outline-warning">Devolución / garantía</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-4">
+    <div class="card mb-3">
+      <div class="card-header">Pipeline</div>
+      <div class="card-body">
+        {% for paso in pipeline %}
+          <div class="pipeline-step {% if forloop.counter0 < indice_actual %}done{% elif forloop.counter0 == indice_actual %}current{% endif %}">
+            <i class="bi bi-{% if forloop.counter0 < indice_actual %}check-circle-fill{% else %}circle{% endif %}"></i>
+            <span class="flex-grow-1">{{ paso.label }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Avanzar pipeline</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'laboratorio:cambiar_estado' orden.pk %}">
+          {% csrf_token %}
+          {% for field in form_estado %}
+            <div class="mb-3">
+              <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button class="btn btn-primary btn-sm w-100">Registrar avance</button>
+        </form>
+        <p class="text-muted small mt-2 mb-0">Si seleccionas “Enviada a otra sede” indica el destino; si es “Paciente informado” registra la fecha de llamada programada.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    <div class="card mb-3"><div class="card-header">Detalle de la orden</div><div class="card-body">
+      <div class="row small">
+        <div class="col-sm-6"><small class="text-muted">Producto</small><div>{{ orden.get_tipo_producto_display }}</div></div>
+        <div class="col-sm-6"><small class="text-muted">Nº en laboratorio</small><div>{{ orden.numero_orden_laboratorio|default:'—' }}</div></div>
+        <div class="col-12 mt-3"><small class="text-muted">Detalle / graduación</small><div>{{ orden.detalle }}</div></div>
+        {% if orden.venta %}<div class="col-sm-6 mt-3"><small class="text-muted">Venta asociada</small><div><a href="{% url 'ventas:detalle' orden.venta.pk %}">{{ orden.venta.numero }}</a></div></div>{% endif %}
+        {% if orden.sede_destino %}<div class="col-sm-6 mt-3"><small class="text-muted">Sede destino</small><div>{{ orden.sede_destino.nombre }}</div></div>{% endif %}
+        {% if orden.fecha_llamada_programada %}<div class="col-sm-6 mt-3"><small class="text-muted">Llamada programada</small><div>{{ orden.fecha_llamada_programada|date:'d/m/Y H:i' }}</div></div>{% endif %}
+      </div>
+      {% if orden.observaciones %}<hr><p class="small mb-0"><strong>Observaciones:</strong> {{ orden.observaciones }}</p>{% endif %}
+    </div></div>
+    <div class="card">
+      <div class="card-header">Historial del pipeline</div>
+      <div class="card-body">
+        <ul class="timeline mb-0">
+          {% for e in orden.eventos.all %}
+            <li>
+              <strong class="small">{{ e.get_estado_display }}</strong>
+              <div class="text-muted small">{{ e.fecha|date:'d/m/Y H:i' }} · {{ e.usuario.username|default:'Sistema' }}{% if e.sede %} · {{ e.sede.nombre }}{% endif %}</div>
+              {% if e.nota %}<div class="small">{{ e.nota }}</div>{% endif %}
+            </li>
+          {% empty %}
+            <li class="text-muted small">Aún no hay eventos registrados.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

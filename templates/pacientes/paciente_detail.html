@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ paciente.nombre_completo }} · VisionMedical{% endblock %}
+{% block breadcrumb %}Pacientes / {{ paciente.nombre_completo }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ paciente.nombre_completo }}</h1>
+    <span class="text-muted">{{ paciente.get_tipo_documento_display }} {{ paciente.cedula }} · {{ paciente.celular|default:'Sin celular' }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'pacientes:editar' paciente.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+    <a href="{% url 'laboratorio:orden_rapida' %}?cedula={{ paciente.cedula }}" class="btn btn-sm btn-primary">Nueva orden de gafas</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card p-3">
+    <h6 class="text-muted text-uppercase small">Datos</h6>
+    <p class="small mb-1"><strong>Email:</strong> {{ paciente.email|default:'—' }}</p>
+    <p class="small mb-1"><strong>Sede:</strong> {{ paciente.sede.nombre|default:'—' }}</p>
+    <p class="small mb-1"><strong>Edad:</strong> {{ paciente.edad|default:'—' }}</p>
+    <p class="small mb-0"><strong>Dirección:</strong> {{ paciente.direccion|default:'—' }}</p>
+  </div></div>
+  <div class="col-lg-8"><div class="card p-3">
+    <h6 class="text-muted text-uppercase small">Observaciones</h6>
+    <p class="small mb-0">{{ paciente.observaciones|default:'Sin observaciones.' }}</p>
+  </div></div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-4"><div class="card"><div class="card-header">Ventas</div><div class="list-group list-group-flush">
+    {% for v in ventas %}<a href="{% url 'ventas:detalle' v.pk %}" class="list-group-item list-group-item-action small d-flex justify-content-between"><span>{{ v.numero }}<br><span class="text-muted">{{ v.fecha|date:'d/m/Y' }}</span></span><strong>$ {{ v.total_general|intcomma }}</strong></a>{% empty %}<span class="p-3 text-muted small">Sin ventas</span>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">Órdenes de laboratorio</div><div class="list-group list-group-flush">
+    {% for o in ordenes %}<a href="{% url 'laboratorio:detalle' o.pk %}" class="list-group-item list-group-item-action small d-flex justify-content-between"><span>{{ o.numero }}<br><span class="text-muted">{{ o.get_estado_display }}</span></span><i class="bi bi-chevron-right"></i></a>{% empty %}<span class="p-3 text-muted small">Sin órdenes</span>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">Garantías</div><div class="list-group list-group-flush">
+    {% for d in devoluciones %}<a href="{% url 'devoluciones:detalle' d.pk %}" class="list-group-item list-group-item-action small d-flex justify-content-between"><span>{{ d.numero }}<br><span class="text-muted">{{ d.get_motivo_display }}</span></span><span class="badge bg-secondary">{{ d.get_estado_display }}</span></a>{% empty %}<span class="p-3 text-muted small">Sin garantías</span>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

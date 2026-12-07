@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Reportes · VisionMedical{% endblock %}
+{% block breadcrumb %}Reportes estadísticos{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Reportes estadísticos</h1>
+  <form method="get" class="d-flex align-items-end gap-2">
+    <div><label class="form-label small mb-1">Desde</label><input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm"></div>
+    <div><label class="form-label small mb-1">Hasta</label><input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm"></div>
+    <button class="btn btn-sm btn-primary">Aplicar</button>
+  </form>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card p-3"><small class="text-muted">Ventas</small><div class="h4 money mb-0">$ {{ totales.venta|intcomma }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><small class="text-muted">Consultas</small><div class="h4 money mb-0">$ {{ totales.consulta|intcomma }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><small class="text-muted">Órdenes generadas</small><div class="h4 mb-0">{{ kpi_ordenes }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><small class="text-muted">Garantías</small><div class="h4 mb-0">{{ kpi_devoluciones }}</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-xl-8"><div class="card h-100"><div class="card-header">Ventas por día</div><div class="card-body"><canvas id="chartDias" height="80"></canvas></div></div></div>
+  <div class="col-xl-4"><div class="card h-100"><div class="card-header">Ventas por medio de pago</div><div class="card-body"><canvas id="chartMedios" height="160"></canvas></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Ventas por sede</div><div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Sede</th><th class="text-end">Nº</th><th class="text-end">Consulta</th><th class="text-end">Venta</th></tr></thead><tbody>
+    {% for s in por_sede %}<tr><td>{{ s.sede__nombre }}</td><td class="text-end">{{ s.n }}</td><td class="text-end money">$ {{ s.consulta|intcomma }}</td><td class="text-end money">$ {{ s.total|intcomma }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">Sin datos</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Top asesores</div><div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Asesor</th><th class="text-end">Nº</th><th class="text-end">Total</th></tr></thead><tbody>
+    {% for a in por_asesor %}<tr><td>{{ a.asesor__username }}</td><td class="text-end">{{ a.n }}</td><td class="text-end money">$ {{ a.total|intcomma }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">Sin datos</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Pipeline de laboratorio</div><div class="card-body"><canvas id="chartPipeline" height="180"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Motivos de garantía</div><div class="card-body"><canvas id="chartGarantias" height="180"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Ventas por mes</div><div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Mes</th><th class="text-end">Total</th></tr></thead><tbody>
+    {% for m in por_mes %}<tr><td>{{ m.mes }}</td><td class="text-end money">$ {{ m.total|intcomma }}</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Sin datos</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+</div>
+
+{{ por_dia|json_script:"r-dias" }}
+{{ por_medio|json_script:"r-medios" }}
+{{ pipeline|json_script:"r-pipeline" }}
+{{ devoluciones_motivo|json_script:"r-garantias" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const j = id => JSON.parse(document.getElementById(id).textContent);
+const dias = j('r-dias'), medios = j('r-medios'), pipeline = j('r-pipeline'), garantias = j('r-garantias');
+new Chart(document.getElementById('chartDias'), {type:'line', data:{labels:dias.map(d=>d.dia), datasets:[{label:'Ventas', data:dias.map(d=>d.total), borderColor:'#0d6efd', backgroundColor:'rgba(13,110,253,.1)', fill:true, tension:.3}]}, options:{responsive:true}});
+new Chart(document.getElementById('chartMedios'), {type:'doughnut', data:{labels:medios.map(m=>m.label), datasets:[{data:medios.map(m=>m.total), backgroundColor:['#0d6efd','#20c997','#f59e0b','#8b5cf6','#ef4444','#0dcaf0','#6b7280','#ec4899']}]}, options:{responsive:true, plugins:{legend:{position:'bottom', labels:{boxWidth:10}}}}});
+new Chart(document.getElementById('chartPipeline'), {type:'bar', data:{labels:pipeline.map(p=>p.label), datasets:[{data:pipeline.map(p=>p.n), backgroundColor:'#20c997'}]}, options:{indexAxis:'y', responsive:true, plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('chartGarantias'), {type:'bar', data:{labels:garantias.map(g=>g.label), datasets:[{data:garantias.map(g=>g.n), backgroundColor:'#f59e0b'}]}, options:{responsive:true, plugins:{legend:{display:false}}}});
+</script>
+{% endblock %}

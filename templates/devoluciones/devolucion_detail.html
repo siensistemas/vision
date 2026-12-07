@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ devolucion.numero }} · VisionMedical{% endblock %}
+{% block breadcrumb %}Devoluciones / {{ devolucion.numero }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+  <div><h1 class="h3 mb-1">Devolución {{ devolucion.numero }}</h1><span class="text-muted">{{ devolucion.fecha_reporte|date:'d/m/Y H:i' }} · {{ devolucion.sede.nombre }}</span></div>
+  <a href="{% url 'devoluciones:editar' devolucion.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header">Detalle</div><div class="card-body">
+      <p class="d-flex justify-content-between"><span>Motivo</span><strong>{{ devolucion.get_motivo_display }}</strong></p>
+      <p><strong>Descripción:</strong> {{ devolucion.descripcion }}</p>
+      {% if devolucion.notas %}<p><strong>Notas:</strong> {{ devolucion.notas }}</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header">Seguimiento</div><div class="card-body">
+      <p class="d-flex justify-content-between mb-1"><span>Estado</span><span class="badge bg-primary">{{ devolucion.get_estado_display }}</span></p>
+      <p class="d-flex justify-content-between mb-1"><span>Paciente</span><strong>{{ devolucion.paciente.nombre_completo|default:'—' }}</strong></p>
+      <p class="d-flex justify-content-between mb-1"><span>Orden</span>{% if devolucion.orden %}<a href="{% url 'laboratorio:detalle' devolucion.orden.pk %}">{{ devolucion.orden.numero }}</a>{% else %}—{% endif %}</p>
+      <p class="d-flex justify-content-between mb-1"><span>Envío a laboratorio</span><strong>{{ devolucion.fecha_envio_lab|date:'d/m/Y H:i'|default:'—' }}</strong></p>
+      <p class="d-flex justify-content-between mb-0"><span>Resolución</span><strong>{{ devolucion.fecha_resolucion|date:'d/m/Y H:i'|default:'—' }}</strong></p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
