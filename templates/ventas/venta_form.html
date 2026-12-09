@@ -206,6 +206,12 @@
             {% if form.asesor.errors %}<div class="text-danger small">{{ form.asesor.errors }}</div>{% endif %}
           </div>
           <div class="mb-3">
+            <label class="form-label small fw-semibold" for="{{ form.brigada.id_for_label }}">Brigada (opcional)</label>
+            {{ form.brigada }}
+            {% if form.brigada.errors %}<div class="text-danger small">{{ form.brigada.errors }}</div>{% endif %}
+            <div class="form-text">Asocia esta venta a una brigada de salud visual.</div>
+          </div>
+          <div class="mb-3">
             <label class="form-label small fw-semibold" for="{{ form.estado.id_for_label }}">Estado</label>
             {{ form.estado }}
             <div class="form-text">Se recalcula al guardar según el valor pagado.</div>

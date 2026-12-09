@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ brigada.nombre }} · VisionMedical{% endblock %}
+{% block breadcrumb %}Brigadas / {{ brigada.nombre }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ brigada.nombre }}</h1>
+    <div class="text-muted">{{ brigada.get_tipo_display }} · {{ brigada.fecha|date:'d/m/Y' }}{% if brigada.hora_inicio %} {{ brigada.hora_inicio|time:'H:i' }}{% endif %} · {{ brigada.sede.nombre }}</div>
+    {% if brigada.lugar %}<div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ brigada.lugar }}{% if brigada.ciudad %}, {{ brigada.ciudad }}{% endif %}</div>{% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'ventas:crear' %}?brigada={{ brigada.pk }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva venta en brigada</a>
+    <a href="{% url 'brigadas:editar' brigada.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+    <a href="{% url 'brigadas:eliminar' brigada.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Eliminar</a>
+  </div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-3"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Atendidos</small><div class="h4 mb-0 fw-bold">{{ atenciones|length }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Ventas</small><div class="h4 mb-0 fw-bold">{{ totales.cantidad }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Total (Abono + Venta)</small><div class="h4 mb-0 fw-bold money">$ {{ totales.general|intcomma }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Cobrado / Pendiente</small><div class="h6 mb-0 fw-bold"><span class="text-success money">$ {{ totales.pagado|intcomma }}</span> <span class="text-muted">/</span> <span class="text-danger money">$ {{ totales.pendiente|intcomma }}</span></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card card-vm mb-3">
+      <div class="card-header">Información</div>
+      <div class="card-body">
+        <p class="d-flex justify-content-between mb-1"><span>Estado</span><span class="badge {% if brigada.estado == 'FINALIZADA' %}bg-success{% elif brigada.estado == 'EN_CURSO' %}bg-primary{% elif brigada.estado == 'CANCELADA' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ brigada.get_estado_display }}</span></p>
+        <p class="d-flex justify-content-between mb-1"><span>Responsable</span><strong>{{ brigada.responsable.username|default:'—' }}</strong></p>
+        <p class="d-flex justify-content-between mb-1"><span>Sede</span><strong>{{ brigada.sede.nombre }}</strong></p>
+        <p class="d-flex justify-content-between mb-1"><span>Meta de ventas</span><strong class="money">$ {{ brigada.meta_ventas|intcomma }}</strong></p>
+        {% if brigada.direccion %}<p class="d-flex justify-content-between mb-1"><span>Dirección</span><strong>{{ brigada.direccion }}</strong></p>{% endif %}
+        {% if brigada.observaciones %}<hr><div class="small text-muted">{{ brigada.observaciones }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="card card-vm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-person-plus me-2 text-primary"></i>Asistentes</span>
+        <span class="badge badge-soft">{{ atenciones|length }}</span>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'brigadas:agregar_atencion' brigada.pk %}" class="row g-2 mb-3">
+          {% csrf_token %}
+          <div class="col-12">{{ form_atencion.paciente }}</div>
+          <div class="col-12">{{ form_atencion.observacion }}</div>
+          <div class="col-12 d-grid"><button class="btn btn-sm btn-outline-primary">Agregar paciente</button></div>
+        </form>
+        <div class="list-group list-group-flush small">
+          {% for a in atenciones %}
+            <div class="list-group-item px-0">
+              <div class="fw-semibold">{{ a.paciente.nombre_completo }}</div>
+              <div class="text-muted">{{ a.paciente.cedula }}{% if a.observacion %} · {{ a.observacion }}{% endif %}</div>
+            </div>
+          {% empty %}
+            <div class="text-muted small">No hay asistentes registrados.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card card-vm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cash-coin me-2 text-success"></i>Ventas de la brigada</span>
+        <a href="{% url 'ventas:crear' %}?brigada={{ brigada.pk }}" class="btn btn-sm btn-outline-primary">Nueva venta</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Orden</th><th>Fecha</th><th>Paciente</th><th class="text-end">Abono+Venta</th><th class="text-end">Pagado</th><th class="text-end">Pendiente</th><th>Estado</th></tr></thead>
+          <tbody>
+            {% for v in ventas %}
+            <tr>
+              <td><a href="{% url 'ventas:detalle' v.pk %}">{{ v.numero }}</a></td>
+              <td>{{ v.fecha|date:'d/m/Y H:i' }}</td>
+              <td>{{ v.paciente.nombre_completo|default:'—' }}</td>
+              <td class="text-end money">$ {{ v.total_general|intcomma }}</td>
+              <td class="text-end money text-success">$ {{ v.total_pagado|intcomma }}</td>
+              <td class="text-end money {% if v.esta_pendiente %}text-danger fw-semibold{% endif %}">$ {{ v.saldo_pendiente|intcomma }}</td>
+              <td><span class="badge bg-{% if v.esta_pendiente %}warning text-dark{% else %}success{% endif %}">{{ v.get_estado_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Aún no hay ventas asociadas a esta brigada.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

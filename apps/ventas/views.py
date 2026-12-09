@@ -34,7 +34,7 @@ def valor_cero():
 
 
 def _filtrar(request):
-    qs = Venta.objects.select_related("paciente", "sede", "asesor")
+    qs = Venta.objects.select_related("paciente", "sede", "asesor", "brigada")
     qs = filtrar_por_sede(qs, request)
     params = request.GET
     if params.get("q"):
@@ -60,6 +60,8 @@ def _filtrar(request):
         qs = qs.filter(fecha__date__gte=params["desde"])
     if params.get("hasta"):
         qs = qs.filter(fecha__date__lte=params["hasta"])
+    if params.get("brigada"):
+        qs = qs.filter(brigada_id=params["brigada"])
     return qs
 
 
@@ -164,7 +166,7 @@ def crear(request):
     initial = {"asesor": request.user.pk}
     cliente = None
     if request.method == "POST":
-        form = VentaForm(request.POST, initial=initial)
+        form = VentaForm(request.POST, initial=initial, sede=sede)
         formset = PagoFormSet(request.POST)
         form.instance.sede = sede
         form.instance.creado_por = request.user
@@ -178,7 +180,10 @@ def crear(request):
             return redirect("ventas:detalle", pk=venta.pk)
         cliente = form.instance.paciente
     else:
-        form = VentaForm(initial=initial)
+        initial_get = dict(initial)
+        if request.GET.get("brigada"):
+            initial_get["brigada"] = request.GET["brigada"]
+        form = VentaForm(initial=initial_get, sede=sede)
         formset = PagoFormSet()
     return render(
         request,
@@ -197,7 +202,7 @@ def crear(request):
 def editar(request, pk):
     venta = get_object_or_404(Venta, pk=pk)
     if request.method == "POST":
-        form = VentaForm(request.POST, instance=venta)
+        form = VentaForm(request.POST, instance=venta, sede=venta.sede)
         formset = PagoFormSet(request.POST, instance=venta)
         if form.is_valid() and formset.is_valid():
             form.instance.paciente = resolver_cliente(form)
@@ -208,7 +213,7 @@ def editar(request, pk):
             return redirect("ventas:detalle", pk=venta.pk)
         cliente = form.instance.paciente
     else:
-        form = VentaForm(instance=venta)
+        form = VentaForm(instance=venta, sede=venta.sede)
         formset = PagoFormSet(instance=venta)
         cliente = venta.paciente
     return render(
@@ -254,6 +259,7 @@ def exportar_csv(request):
             "Número",
             "Fecha",
             "Sede",
+            "Brigada",
             "Paciente",
             "Cédula",
             "Asesor",
@@ -275,6 +281,7 @@ def exportar_csv(request):
                 v.numero,
                 v.fecha.strftime("%Y-%m-%d %H:%M"),
                 v.sede.nombre,
+                v.brigada.nombre if v.brigada else "",
                 v.paciente.nombre_completo if v.paciente else "",
                 v.paciente.cedula if v.paciente else "",
                 v.asesor.username if v.asesor else "",

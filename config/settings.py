@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "apps.laboratorio.apps.LaboratorioConfig",
     "apps.devoluciones.apps.DevolucionesConfig",
     "apps.reportes.apps.ReportesConfig",
+    "apps.brigadas.apps.BrigadasConfig",
 ]
 
 MIDDLEWARE = [

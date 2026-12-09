@@ -9,6 +9,7 @@ urlpatterns = [
     path("laboratorio/", include("apps.laboratorio.urls")),
     path("devoluciones/", include("apps.devoluciones.urls")),
     path("reportes/", include("apps.reportes.urls")),
+    path("brigadas/", include("apps.brigadas.urls")),
 ]
 
 admin.site.site_header = "VisionMedical · Administración"

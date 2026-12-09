@@ -27,6 +27,14 @@ class EstadoVenta(models.TextChoices):
 class Venta(models.Model):
     numero = models.CharField(max_length=30, unique=True, editable=False)
     sede = models.ForeignKey(Sede, on_delete=models.PROTECT, related_name="ventas")
+    brigada = models.ForeignKey(
+        "brigadas.Brigada",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ventas",
+        verbose_name="Brigada",
+    )
     paciente = models.ForeignKey(
         Paciente, on_delete=models.SET_NULL, null=True, blank=True, related_name="ventas"
     )

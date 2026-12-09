@@ -28,6 +28,7 @@ class VentaForm(BootstrapFormMixin, forms.ModelForm):
         model = Venta
         fields = [
             "paciente",
+            "brigada",
             "asesor",
             "fecha",
             "consulta_monto",
@@ -49,13 +50,21 @@ class VentaForm(BootstrapFormMixin, forms.ModelForm):
         }
         labels = {
             "paciente": "Cliente",
+            "brigada": "Brigada (opcional)",
             "consulta_monto": "Valor del abono (consulta)",
             "consulta_medio": "Medio de pago de la consulta",
             "total_venta": "Valor Venta",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, sede=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from apps.brigadas.models import Brigada
+
+        qs = Brigada.objects.exclude(estado="CANCELADA").order_by("-fecha", "nombre")
+        if sede:
+            qs = qs.filter(sede=sede)
+        self.fields["brigada"].queryset = qs
+        self.fields["brigada"].required = False
         paciente = self.instance.paciente if self.instance and self.instance.pk else None
         if not self.data and paciente:
             self.fields["cliente_cedula"].initial = paciente.cedula

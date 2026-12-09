@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Brigadas · VisionMedical{% endblock %}
+{% block breadcrumb %}Brigadas visuales{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">Brigadas visuales</h1>
+    <div class="text-muted small">Jornadas de salud visual fuera de la sede.</div>
+  </div>
+  <a href="{% url 'brigadas:crear' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva brigada</a>
+</div>
+
+<div class="filter-bar mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label small mb-1">Buscar</label><input type="text" name="q" value="{{ filtros.q }}" class="form-control form-control-sm" placeholder="Nombre, lugar, ciudad, responsable"></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Estado</label>
+      <select name="estado" class="form-select form-select-sm">
+        <option value="">Todos</option>
+        <option value="PROGRAMADA" {% if filtros.estado == 'PROGRAMADA' %}selected{% endif %}>Programada</option>
+        <option value="EN_CURSO" {% if filtros.estado == 'EN_CURSO' %}selected{% endif %}>En curso</option>
+        <option value="FINALIZADA" {% if filtros.estado == 'FINALIZADA' %}selected{% endif %}>Finalizada</option>
+        <option value="CANCELADA" {% if filtros.estado == 'CANCELADA' %}selected{% endif %}>Cancelada</option>
+      </select>
+    </div>
+    <div class="col-md-2"><label class="form-label small mb-1">Desde</label><input type="date" name="desde" value="{{ filtros.desde }}" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small mb-1">Hasta</label><input type="date" name="hasta" value="{{ filtros.hasta }}" class="form-control form-control-sm"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Filtrar</button></div>
+  </form>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-4"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Brigadas</small><div class="h4 mb-0 fw-bold">{{ totales.brigadas|default:0 }}</div></div></div>
+  <div class="col-6 col-md-4"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Atendidos</small><div class="h4 mb-0 fw-bold text-primary">{{ totales.atendidos|default:0 }}</div></div></div>
+  <div class="col-12 col-md-4"><div class="card card-vm p-3 text-center"><small class="text-muted text-uppercase">Ventas registradas</small><div class="h4 mb-0 fw-bold text-success">{{ totales.ventas|default:0 }}</div></div></div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Brigada</th><th>Fecha</th><th>Sede</th><th>Lugar</th><th>Responsable</th><th class="text-end">Atendidos</th><th class="text-end">Ventas</th><th class="text-end">Total</th><th class="text-end">Pagado</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for b in brigadas %}
+        <tr>
+          <td><a href="{% url 'brigadas:detalle' b.pk %}" class="fw-semibold text-decoration-none">{{ b.nombre }}</a><div class="text-muted small">{{ b.get_tipo_display }}</div></td>
+          <td>{{ b.fecha|date:'d/m/Y' }}{% if b.hora_inicio %}<div class="text-muted small">{{ b.hora_inicio|time:'H:i' }}</div>{% endif %}</td>
+          <td>{{ b.sede.nombre }}</td>
+          <td>{{ b.lugar|default:'—' }}{% if b.ciudad %}<div class="text-muted small">{{ b.ciudad }}</div>{% endif %}</td>
+          <td>{{ b.responsable.username|default:'—' }}</td>
+          <td class="text-end">{{ b.n_atenciones }}</td>
+          <td class="text-end">{{ b.n_ventas }}</td>
+          <td class="text-end money">$ {{ b.total|intcomma }}</td>
+          <td class="text-end money text-success">$ {{ b.pagado|intcomma }}</td>
+          <td>
+            <span class="badge {% if b.estado == 'FINALIZADA' %}bg-success{% elif b.estado == 'EN_CURSO' %}bg-primary{% elif b.estado == 'CANCELADA' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ b.get_estado_display }}</span>
+          </td>
+          <td class="text-end"><a href="{% url 'brigadas:editar' b.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="11" class="text-center text-muted py-4">No hay brigadas con esos filtros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with page_obj=brigadas %}
+{% endblock %}

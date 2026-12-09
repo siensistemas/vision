@@ -38,6 +38,9 @@
       <p class="d-flex justify-content-between mb-1"><span>Paciente</span><strong>{{ venta.paciente.nombre_completo|default:'—' }}</strong></p>
       <p class="d-flex justify-content-between mb-1"><span>Cédula</span><strong>{{ venta.paciente.cedula|default:'—' }}</strong></p>
       <p class="d-flex justify-content-between mb-1"><span>Asesor</span><strong>{{ venta.asesor.username|default:'—' }}</strong></p>
+      <p class="d-flex justify-content-between mb-1"><span>Brigada</span>
+        {% if venta.brigada %}<a href="{% url 'brigadas:detalle' venta.brigada.pk %}">{{ venta.brigada.nombre }}</a>{% else %}<strong>—</strong>{% endif %}
+      </p>
       <p class="d-flex justify-content-between mb-1"><span>Estado</span><span class="badge bg-primary">{{ venta.get_estado_display }}</span></p>
       <hr>
       <p class="d-flex justify-content-between mb-0 h5"><span>Total general</span><span class="money">$ {{ venta.total_general|intcomma }}</span></p>

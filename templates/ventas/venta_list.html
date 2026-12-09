@@ -59,13 +59,14 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover mb-0 small">
-      <thead><tr><th>Orden</th><th>Fecha</th><th>Sede</th><th>Paciente</th><th>Asesor</th><th class="text-end">Abono</th><th class="text-end">Valor venta</th><th>Formas de pago</th><th class="text-end">Pendiente</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Orden</th><th>Fecha</th><th>Sede</th><th>Brigada</th><th>Paciente</th><th>Asesor</th><th class="text-end">Abono</th><th class="text-end">Valor venta</th><th>Formas de pago</th><th class="text-end">Pendiente</th><th>Estado</th><th></th></tr></thead>
       <tbody>
       {% for v in ventas %}
         <tr>
           <td><a href="{% url 'ventas:detalle' v.pk %}">{{ v.numero }}</a></td>
           <td>{{ v.fecha|date:'d/m/Y H:i' }}</td>
           <td>{{ v.sede.nombre }}</td>
+          <td>{% if v.brigada %}<a href="{% url 'brigadas:detalle' v.brigada.pk %}">{{ v.brigada.nombre }}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
           <td>{{ v.paciente.nombre_completo|default:'—' }}</td>
           <td>{{ v.asesor.username|default:'—' }}</td>
           <td class="text-end money">$ {{ v.consulta_monto|intcomma }}</td>
@@ -78,7 +79,7 @@
           </td>
           <td class="text-end"><a href="{% url 'ventas:editar' v.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-pencil"></i></a></td>
         </tr>
-      {% empty %}<tr><td colspan="11" class="text-center text-muted py-4">No hay ventas con esos filtros.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="12" class="text-center text-muted py-4">No hay ventas con esos filtros.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

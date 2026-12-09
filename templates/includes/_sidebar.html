@@ -14,6 +14,9 @@
     <a class="nav-link {% if request.resolver_match.namespace == 'ventas' %}active{% endif %}" href="{% url 'ventas:lista' %}">
       <i class="bi bi-cash-coin me-2"></i>Ventas y pagos
     </a>
+    <a class="nav-link {% if request.resolver_match.namespace == 'brigadas' %}active{% endif %}" href="{% url 'brigadas:lista' %}">
+      <i class="bi bi-people-fill me-2"></i>Brigadas
+    </a>
     {% endif %}
     <a class="nav-link {% if request.resolver_match.namespace == 'laboratorio' %}active{% endif %}" href="{% url 'laboratorio:lista' %}">
       <i class="bi bi-binoculars me-2"></i>Laboratorio
